@@ -17,7 +17,7 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
-import { navigationThemes, useAppColorScheme } from "../lib/theme";
+import { navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
@@ -56,6 +56,7 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   const scheme = useAppColorScheme();
+  const colors = useThemeColors();
   const entranceReady = useEntranceReady();
 
   useLayoutEffect(() => {
@@ -90,8 +91,22 @@ export default function RootLayout() {
                     screenOptions={{
                       headerShown: false,
                       ...platformStackOptions,
+                      contentStyle: { backgroundColor: colors.background },
+                      headerShadowVisible: false,
+                      headerBackButtonDisplayMode: "minimal",
+                      headerTintColor: colors.primary,
+                      headerTitleStyle: { color: colors.foreground },
+                      headerStyle: Platform.OS === "web" ? { backgroundColor: colors.background } : undefined,
                     }}
-                  />
+                  >
+                    <Stack.Screen name="index" />
+                    <Stack.Screen name="menu" options={{ headerShown: true, title: "Menu" }} />
+                    <Stack.Screen name="tabs" options={{ headerShown: true, title: "Tabs" }} />
+                    <Stack.Screen name="library" options={{ headerShown: true, title: "Bookmarks and history" }} />
+                    <Stack.Screen name="addons" options={{ headerShown: true, title: "Add-ons" }} />
+                    <Stack.Screen name="shield" options={{ headerShown: true, title: "Shield" }} />
+                    <Stack.Screen name="settings" options={{ headerShown: true, title: "Settings" }} />
+                  </Stack>
                 </ExpandHost>
                 <ToastHost />
               </ThemeProvider>
