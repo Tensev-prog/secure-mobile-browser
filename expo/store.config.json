@@ -1,0 +1,35 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Nova Browser",
+        "subtitle": "Private tabs, shield and add-o",
+        "description": "Nova is a web browser that keeps the essentials close and the clutter away.\n\nOpen a private tab when you want to browse without leaving a trail. Switch to a regular tab when you want your pages to stay with you.\n\nTurn on the Shield from the menu to take control of what loads on the pages you visit. Pick add-ons from a simple list, and the page you have open reloads right away with the add-on active.\n\nSave the sites you love as bookmarks and find your way back through your recently visited list. When you want a clean slate, clear your history in Settings.\n\nChoose the search engine you prefer, share any page straight from the menu, and catch up on the news from the start screen.\n\nEverything lives in one menu: new tab, new private tab, share page, bookmarks and history, add-ons, Shield and settings.\n\nDownload Nova and make browsing feel simple again.",
+        "keywords": [
+          "web",
+          "internet",
+          "incognito",
+          "bookmarks",
+          "history",
+          "search",
+          "news",
+          "adblock",
+          "fast",
+          "secure",
+          "safe"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Nova Browser",
+        "shortDescription": "Web browser with private tabs, a built-in shield, add-ons, bookmarks and history",
+        "fullDescription": "Nova is a web browser built around the things you do most: opening tabs, searching, saving pages and keeping your browsing private when you need to.\n\nPrivate browsing, one tap away\nOpen a private tab from the start screen or the menu whenever you want to look something up without leaving it in your history. Regular tabs are there for everything else.\n\nShield for the pages you visit\nThe built-in Shield screen gives you control over what happens on the sites you open. It is part of the main menu, so it is never far away.\n\nAdd-ons that apply instantly\nBrowse the add-ons list and switch one on. The page you have open reloads with it, so you see the change straight away.\n\nBookmarks and history\nSave pages to your bookmarks and return to them from the library. The recently visited list on the start screen helps you pick up where you left off. If you prefer a clean slate, you can clear your history from settings.\n\nSearch your way\nChoose which search engine to use from settings, then type in the address bar and go.\n\nStay informed\nA news section on the start screen gives you something to read as soon as you open a new tab.\n\nSimple menu\nThe menu brings the essentials together: new tab, new private tab, share page, bookmarks and history, add-ons, Shield and settings.\n\nInstall Nova for a clean, focused way to get around the web."
+      }
+    }
+  }
+}
