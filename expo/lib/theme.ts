@@ -14,20 +14,20 @@ export const hairline = StyleSheet.hairlineWidth;
 // Nova's idea: a browser drawn like a star atlas — navy ink, a night ground, and one nova orange for what is live.
 export const palette = {
   light: {
-    background: "#ffffff",
+    background: "#e9ebf4",
     foreground: "#0e1630",
-    card: "#f4f5f8",
+    card: "#fafafe",
     cardForeground: "#0e1630",
     primary: "#c2410c",
     primaryForeground: "#ffffff",
-    secondary: "#eeeff2",
+    secondary: "#d6dbeb",
     secondaryForeground: "#0e1630",
-    muted: "#eeeff2",
-    mutedForeground: "#565d70",
+    muted: "#d6dbeb",
+    mutedForeground: "#4e5569",
     destructive: "#c81e1e",
     destructiveForeground: "#ffffff",
-    border: "#e4e5ea",
-    input: "#eeeff2",
+    border: "#cdd2e2",
+    input: "#d6dbeb",
   },
   dark: {
     background: "#090d1a",

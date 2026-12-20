@@ -18,16 +18,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PageView } from "@/components/browser/PageView";
 import type { PageHandle, PageState } from "@/components/browser/PageView.shared";
 import { IconButton, Row } from "@/components/browser/Row";
-import { ShieldPlate } from "@/components/browser/ShieldPlate";
+import { SiteIcon } from "@/components/browser/SiteIcon";
 import { SiteMark } from "@/components/browser/SiteMark";
+import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { buildPageScript } from "@/lib/browser/inject";
+import { sized, topics } from "@/lib/browser/news";
 import { activeTab, browser, useBrowser } from "@/lib/browser/store";
 import { ago, hostOf } from "@/lib/browser/url";
+import { useNews } from "@/lib/browser/useNews";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { symbolProps } from "@/lib/symbols";
-import { useThemeColors } from "@/lib/theme";
+import { hairline, useThemeColors } from "@/lib/theme";
 
 export default function BrowserScreen() {
   const s = useBrowser();
@@ -69,6 +72,8 @@ export default function BrowserScreen() {
 
   const shieldOn = s.settings.blockAds || s.settings.blockTrackers;
   const showing = editing ? text : tab.url ? hostOf(tab.url) : "";
+  // Home carries its own search field; the bar's field joins it only while the person types.
+  const showField = editing || !!tab.url;
 
   return (
     <KeyboardAvoidingView
@@ -95,7 +100,15 @@ export default function BrowserScreen() {
             onBlocked={(ads, trackers) => browser.addBlocked(tab.id, ads, trackers)}
           />
         ) : (
-          <NewTab isPrivate={tab.private} topInset={insets.top} onOpen={(url) => browser.open(url)} />
+          <NewTab
+            isPrivate={tab.private}
+            topInset={insets.top}
+            onOpen={(url) => browser.open(url)}
+            onSearch={() => {
+              setText("");
+              setEditing(true);
+            }}
+          />
         )}
       </View>
 
@@ -116,6 +129,7 @@ export default function BrowserScreen() {
           ) : null}
         </View>
 
+        {showField ? (
         <View className="flex-row items-center gap-stack px-item pt-stack">
           <View className="min-h-[48px] flex-1 flex-row items-center rounded-card bg-secondary pl-inline pr-inline">
             <Pressable
@@ -148,6 +162,7 @@ export default function BrowserScreen() {
               onSubmitEditing={submit}
               placeholder={tab.private ? "Search privately" : "Search or type a web address"}
               placeholderTextColor={c.mutedForeground}
+              autoFocus={!tab.url}
               selectTextOnFocus
               autoCapitalize="none"
               autoCorrect={false}
@@ -180,6 +195,7 @@ export default function BrowserScreen() {
             </Pressable>
           ) : null}
         </View>
+        ) : null}
 
         {editing ? null : (
           <View className="flex-row items-center justify-between px-item pt-inline">
@@ -206,33 +222,59 @@ export default function BrowserScreen() {
   );
 }
 
-function NewTab({ isPrivate, topInset, onOpen }: { isPrivate: boolean; topInset: number; onOpen: (url: string) => void }) {
+function NewTab({
+  isPrivate,
+  topInset,
+  onOpen,
+  onSearch,
+}: {
+  isPrivate: boolean;
+  topInset: number;
+  onOpen: (url: string) => void;
+  onSearch: () => void;
+}) {
   const s = useBrowser();
   const router = useRouter();
+  const c = useThemeColors();
   const recent = s.history.slice(0, 5);
+  const shieldOn = s.settings.blockAds || s.settings.blockTrackers;
+  const total = s.blocked.ads + s.blocked.trackers;
+  const news = useNews(!isPrivate);
+  const source = (topics.find((t) => t.id === news.topic) ?? topics[0]).source;
+  const now = Date.now();
 
-  return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[readable, { paddingTop: topInset + 48, paddingBottom: 32 }]}
-    >
-      <View className="flex-row items-center gap-item px-margin">
+  const header = (
+    <View>
+      <View className="flex-row items-center justify-center gap-item">
         <Image
           source={require("../assets/icon.png")}
-          style={{ width: 52, height: 52, borderRadius: 14 }}
+          style={{ width: 44, height: 44, borderRadius: 12 }}
           contentFit="cover"
           accessibilityLabel=""
         />
-        <View className="flex-1">
-          <Text className="text-[44px] font-extrabold" style={{ lineHeight: 52, letterSpacing: -1.6 }}>
-            Nova
-          </Text>
-        </View>
+        <Text className="text-[44px] font-extrabold" style={{ lineHeight: 52, letterSpacing: -1.6 }}>
+          Nova
+        </Text>
       </View>
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={isPrivate ? "Search privately" : "Search"}
+        onPress={onSearch}
+        className="mt-group min-h-[60px] flex-row items-center gap-item rounded-[30px] bg-secondary px-margin active:opacity-70"
+      >
+        <SymbolView {...symbolProps("magnifyingglass")} size={22} tintColor={c.foreground} />
+        <Text className="flex-1 text-[17px] text-muted-foreground" numberOfLines={1}>
+          {isPrivate ? "Search privately" : "Search or type a web address"}
+        </Text>
+      </Pressable>
+
       {isPrivate ? (
-        <View className="mt-group gap-stack px-margin">
-          <Text className="text-[22px] font-bold">Private tab</Text>
+        <View className="mt-item gap-stack rounded-hero bg-card p-margin">
+          <View className="flex-row items-center gap-stack">
+            <SymbolView {...symbolProps("eye.slash.fill")} size={22} tintColor={c.foreground} />
+            <Text className="flex-1 text-[22px] font-bold">Private tab</Text>
+          </View>
           <Text className="text-[17px] text-muted-foreground" style={{ lineHeight: 22 }}>
             Pages you open here are not saved to your history, and their cookies are gone when you close the tab.
           </Text>
@@ -242,37 +284,83 @@ function NewTab({ isPrivate, topInset, onOpen }: { isPrivate: boolean; topInset:
         </View>
       ) : (
         <>
+          <View className="mt-stack flex-row gap-stack">
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                tick();
+                browser.newTab(true);
+              }}
+              className="min-h-[48px] flex-1 flex-row items-center justify-center gap-stack rounded-[24px] bg-secondary px-item active:opacity-70"
+            >
+              <SymbolView {...symbolProps("eye.slash")} size={20} tintColor={c.foreground} />
+              <Text className="text-[15px] font-semibold">Private tab</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push("/library")}
+              className="min-h-[48px] flex-1 flex-row items-center justify-center gap-stack rounded-[24px] bg-secondary px-item active:opacity-70"
+            >
+              <SymbolView {...symbolProps("bookmark")} size={20} tintColor={c.foreground} />
+              <Text className="text-[15px] font-semibold">Bookmarks</Text>
+            </Pressable>
+          </View>
+
           {s.bookmarks.length ? (
-            <FlatList
-              horizontal
-              data={s.bookmarks}
-              keyExtractor={(b) => b.url}
-              showsHorizontalScrollIndicator={false}
-              className="mt-group"
-              contentContainerStyle={{ paddingHorizontal: 12 }}
-              renderItem={({ item }) => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open ${item.title}`}
-                  onPress={() => onOpen(item.url)}
-                  className="w-[76px] items-center gap-stack rounded-control py-stack active:bg-secondary"
-                >
-                  <SiteMark url={item.url} size={52} />
-                  <Text className="text-[13px]" numberOfLines={1}>
-                    {item.title}
-                  </Text>
-                </Pressable>
-              )}
-            />
+            <View className="mt-item overflow-hidden rounded-hero bg-card py-inset">
+              <FlatList
+                horizontal
+                data={s.bookmarks}
+                keyExtractor={(b) => b.url}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 8 }}
+                renderItem={({ item }) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${item.title}`}
+                    onPress={() => onOpen(item.url)}
+                    className="w-[74px] items-center gap-stack rounded-control py-inline active:opacity-60"
+                  >
+                    <SiteIcon url={item.url} size={52} />
+                    <Text className="px-inline text-[13px] text-muted-foreground" numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                  </Pressable>
+                )}
+              />
+            </View>
           ) : null}
 
-          <View className="mt-group px-margin">
-            <ShieldPlate onPress={() => router.push("/shield")} />
+          <View className="mt-item rounded-hero bg-card p-margin">
+            <Text className="text-[15px] font-semibold text-muted-foreground">Shield</Text>
+            <View className="mt-item flex-row items-center gap-inset">
+              <View className="h-[60px] w-[60px] items-center justify-center rounded-[18px] bg-secondary">
+                <SymbolView
+                  {...symbolProps(shieldOn ? "shield.fill" : "shield")}
+                  size={30}
+                  tintColor={shieldOn ? c.primary : c.mutedForeground}
+                />
+              </View>
+              <Text className="flex-1 text-[22px]" style={{ lineHeight: 28, fontVariant: ["tabular-nums"] }}>
+                {!shieldOn
+                  ? "Ads and trackers are allowed"
+                  : total > 0
+                    ? `Nova blocked ${total.toLocaleString("en-IN")} ${total === 1 ? "ad or tracker" : "ads and trackers"}`
+                    : "Nova is blocking ads and trackers"}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push("/shield")}
+              className="mt-item min-h-[44px] items-center justify-center self-end rounded-[22px] bg-primary px-margin active:opacity-80"
+            >
+              <Text className="text-[15px] font-semibold text-primary-foreground">{shieldOn ? "Review" : "Turn on"}</Text>
+            </Pressable>
           </View>
 
           {recent.length ? (
-            <View className="mt-group">
-              <Text className="mb-inline px-margin text-[13px] font-semibold text-muted-foreground">Recently visited</Text>
+            <View className="mt-item overflow-hidden rounded-hero bg-card pb-stack pt-margin">
+              <Text className="mb-inline px-margin text-[15px] font-semibold text-muted-foreground">Recently visited</Text>
               {recent.map((v, i) => (
                 <Row
                   key={v.id}
@@ -286,8 +374,128 @@ function NewTab({ isPrivate, topInset, onOpen }: { isPrivate: boolean; topInset:
               ))}
             </View>
           ) : null}
+
+          <View className="mt-item rounded-t-hero bg-card pt-margin">
+            <View className="flex-row items-baseline gap-item px-margin">
+              <Text className="flex-1 text-[15px] font-semibold text-muted-foreground">News</Text>
+              <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>
+                {source}
+              </Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}
+            >
+              {topics.map((t) => {
+                const picked = t.id === news.topic;
+                return (
+                  <Pressable
+                    key={t.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: picked }}
+                    onPress={() => {
+                      tick();
+                      news.setTopic(t.id);
+                    }}
+                    className={`min-h-[44px] items-center justify-center rounded-[22px] px-inset active:opacity-70 ${picked ? "bg-foreground" : "bg-secondary"}`}
+                  >
+                    <Text className={`text-[15px] font-semibold ${picked ? "text-background" : ""}`}>{t.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
         </>
       )}
-    </ScrollView>
+    </View>
+  );
+
+  const empty = isPrivate ? undefined : news.status === "failed" ? (
+    <View className="items-start gap-item rounded-b-hero bg-card px-margin pb-margin pt-stack">
+      <Text className="text-[17px]" style={{ lineHeight: 22 }}>
+        Couldn’t load the news. Check your connection and try again.
+      </Text>
+      <Button variant="tinted" onPress={news.retry}>
+        Retry
+      </Button>
+    </View>
+  ) : (
+    <View className="gap-inset rounded-b-hero bg-card px-inset pb-margin" accessibilityLabel="Loading news">
+      <View className="rounded-[18px] bg-muted" style={{ aspectRatio: 16 / 9 }} />
+      <View className="h-[20px] w-[85%] rounded-[6px] bg-muted" />
+      {[0, 1].map((i) => (
+        <View key={i} className="flex-row items-center gap-item">
+          <View className="flex-1 gap-stack">
+            <View className="h-[16px] rounded-[6px] bg-muted" />
+            <View className="h-[16px] w-[60%] rounded-[6px] bg-muted" />
+          </View>
+          <View className="h-[72px] w-[96px] rounded-control bg-muted" />
+        </View>
+      ))}
+    </View>
+  );
+
+  return (
+    <FlatList
+      data={isPrivate ? [] : news.stories}
+      keyExtractor={(story) => story.id}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[readable, { paddingTop: topInset + 48, paddingBottom: 32, paddingHorizontal: 16 }]}
+      ListHeaderComponent={header}
+      ListEmptyComponent={empty}
+      refreshing={isPrivate ? undefined : news.refreshing}
+      onRefresh={isPrivate ? undefined : news.refresh}
+      renderItem={({ item, index }) => {
+        const last = index === news.stories.length - 1;
+        const when = item.at ? ago(item.at, now) : "";
+        const edge = { borderWidth: hairline, borderColor: c.border };
+        return (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={item.title}
+            onPress={() => onOpen(item.url)}
+            className={`bg-card px-inset active:opacity-60 ${last ? "rounded-b-hero pb-stack" : ""}`}
+          >
+            {index === 0 ? (
+              <View className="gap-stack pb-inset">
+                {item.image ? (
+                  <Image
+                    source={{ uri: sized(item.image, 800) }}
+                    style={[{ width: "100%", aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: c.muted }, edge]}
+                    contentFit="cover"
+                    transition={150}
+                    accessibilityLabel=""
+                  />
+                ) : null}
+                <Text className="text-[22px] font-bold" style={{ lineHeight: 28 }} numberOfLines={4}>
+                  {item.title}
+                </Text>
+                {when ? <Text className="text-[13px] text-muted-foreground">{when}</Text> : null}
+              </View>
+            ) : (
+              <View className="flex-row items-center gap-item border-t-hairline border-border py-item">
+                <View className="flex-1 gap-inline">
+                  <Text className="text-[17px]" style={{ lineHeight: 22 }} numberOfLines={3}>
+                    {item.title}
+                  </Text>
+                  {when ? <Text className="text-[13px] text-muted-foreground">{when}</Text> : null}
+                </View>
+                {item.image ? (
+                  <Image
+                    source={{ uri: sized(item.image, 320) }}
+                    style={[{ width: 96, height: 72, borderRadius: 12, backgroundColor: c.muted }, edge]}
+                    contentFit="cover"
+                    transition={150}
+                    accessibilityLabel=""
+                  />
+                ) : null}
+              </View>
+            )}
+          </Pressable>
+        );
+      }}
+    />
   );
 }
