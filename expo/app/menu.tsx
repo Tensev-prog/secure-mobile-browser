@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { pageNav } from "@/components/browser/PageView.shared";
 import { Row } from "@/components/browser/Row";
 import { useToast } from "@/components/ui/Toast";
 import { activeTab, browser, useBrowser } from "@/lib/browser/store";
@@ -34,6 +35,19 @@ export default function MenuScreen() {
       />
       {url ? (
         <>
+          <Row
+            icon="chevron.left"
+            title="Back"
+            onPress={() => {
+              if (pageNav.canGoBack) pageNav.handle?.goBack();
+              else browser.home();
+              router.back();
+            }}
+          />
+          {pageNav.canGoForward ? (
+            <Row icon="chevron.right" title="Forward" onPress={() => { pageNav.handle?.goForward(); router.back(); }} />
+          ) : null}
+          <Row icon="arrow.clockwise" title="Reload" onPress={() => { pageNav.handle?.reload(); router.back(); }} />
           <Row
             icon={saved ? "bookmark.fill" : "bookmark"}
             title={saved ? "Remove bookmark" : "Bookmark this page"}

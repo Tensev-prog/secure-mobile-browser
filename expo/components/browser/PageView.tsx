@@ -70,7 +70,6 @@ export function PageView({ ref, ...p }: PageViewProps & { ref?: Ref<PageHandle> 
       allowsInlineMediaPlayback
       pullToRefreshEnabled
       setSupportMultipleWindows={false}
-      decelerationRate="normal"
       onNavigationStateChange={(n) =>
         p.onState({ url: n.url, title: n.title, canGoBack: n.canGoBack, canGoForward: n.canGoForward, loading: n.loading })
       }

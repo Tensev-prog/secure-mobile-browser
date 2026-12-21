@@ -16,3 +16,10 @@ export type PageViewProps = {
   onProgress(progress: number): void;
   onBlocked(ads: number, trackers: number): void;
 };
+
+/** The page now showing, so the menu can step back and forward through it. */
+export const pageNav: { handle: PageHandle | null; canGoBack: boolean; canGoForward: boolean } = {
+  handle: null,
+  canGoBack: false,
+  canGoForward: false,
+};
