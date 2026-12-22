@@ -169,7 +169,7 @@ export default function BrowserScreen() {
                 returnKeyType="go"
                 inputMode="url"
                 textContentType="URL"
-                style={{ flex: 1, minHeight: 44, fontSize: 17, color: c.foreground, paddingVertical: 0 }}
+                style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 17, color: c.foreground, paddingVertical: 0 }}
               />
               {editing ? (
                 text ? <IconButton icon="xmark.circle.fill" label="Clear" size={18} tint={c.mutedForeground} onPress={() => setText("")} /> : null
