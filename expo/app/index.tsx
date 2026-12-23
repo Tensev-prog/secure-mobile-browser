@@ -269,16 +269,18 @@ function NewTab({
   const source = (topics.find((t) => t.id === news.topic) ?? topics[0]).source;
   const now = Date.now();
 
+  const shortcuts = s.bookmarks.slice(0, 8);
+
   const header = (
     <View>
-      <View className="flex-row items-center justify-center gap-item">
+      <View className="flex-row items-center justify-center gap-item pt-inset">
         <Image
-          source={require("../assets/icon.png")}
-          style={{ width: 44, height: 44, borderRadius: 12 }}
-          contentFit="cover"
+          source={require("../assets/logo.png")}
+          style={{ width: 56, height: 56 }}
+          contentFit="contain"
           accessibilityLabel=""
         />
-        <Text className="text-[44px] font-extrabold" style={{ lineHeight: 52, letterSpacing: -1.6 }}>
+        <Text className="text-[34px] font-bold" style={{ lineHeight: 42, letterSpacing: -0.8 }}>
           Nova
         </Text>
       </View>
@@ -287,16 +289,16 @@ function NewTab({
         accessibilityRole="button"
         accessibilityLabel={isPrivate ? "Search privately" : "Search"}
         onPress={onSearch}
-        className="mt-group min-h-[60px] flex-row items-center gap-item rounded-[30px] bg-secondary px-margin active:opacity-70"
+        className="mt-group min-h-[52px] flex-row items-center gap-item rounded-[26px] border-hairline border-border bg-card px-inset active:opacity-70"
       >
-        <SymbolView {...symbolProps("magnifyingglass")} size={22} tintColor={c.foreground} />
+        <SymbolView {...symbolProps("magnifyingglass")} size={20} tintColor={c.mutedForeground} />
         <Text className="flex-1 text-[17px] text-muted-foreground" numberOfLines={1}>
           {isPrivate ? "Search privately" : "Search or type a web address"}
         </Text>
       </Pressable>
 
       {isPrivate ? (
-        <View className="mt-item gap-stack rounded-hero bg-card p-margin">
+        <View className="mt-inset gap-stack rounded-card bg-card p-inset">
           <View className="flex-row items-center gap-stack">
             <SymbolView {...symbolProps("eye.slash.fill")} size={22} tintColor={c.foreground} />
             <Text className="flex-1 text-[22px] font-bold">Private tab</Text>
@@ -310,87 +312,79 @@ function NewTab({
         </View>
       ) : (
         <>
-          <View className="mt-stack flex-row gap-stack">
+          <View className="mt-item flex-row justify-center gap-stack">
             <Pressable
               accessibilityRole="button"
               onPress={() => {
                 tick();
                 browser.newTab(true);
               }}
-              className="min-h-[48px] flex-1 flex-row items-center justify-center gap-stack rounded-[24px] bg-secondary px-item active:opacity-70"
+              className="min-h-[44px] flex-row items-center justify-center gap-stack rounded-[22px] border-hairline border-border bg-card px-inset active:opacity-70"
             >
-              <SymbolView {...symbolProps("eye.slash")} size={20} tintColor={c.foreground} />
-              <Text className="text-[15px] font-semibold">Private tab</Text>
+              <SymbolView {...symbolProps("eye.slash")} size={18} tintColor={c.foreground} />
+              <Text className="text-[15px] font-medium">Private tab</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push("/library")}
-              className="min-h-[48px] flex-1 flex-row items-center justify-center gap-stack rounded-[24px] bg-secondary px-item active:opacity-70"
+              className="min-h-[44px] flex-row items-center justify-center gap-stack rounded-[22px] border-hairline border-border bg-card px-inset active:opacity-70"
             >
-              <SymbolView {...symbolProps("bookmark")} size={20} tintColor={c.foreground} />
-              <Text className="text-[15px] font-semibold">Bookmarks</Text>
+              <SymbolView {...symbolProps("bookmark")} size={18} tintColor={c.foreground} />
+              <Text className="text-[15px] font-medium">Bookmarks</Text>
             </Pressable>
           </View>
 
-          {s.bookmarks.length ? (
-            <View className="mt-item overflow-hidden rounded-hero bg-card py-inset">
-              <FlatList
-                horizontal
-                data={s.bookmarks}
-                keyExtractor={(b) => b.url}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingHorizontal: 8 }}
-                renderItem={({ item }) => (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Open ${item.title}`}
-                    onPress={() => onOpen(item.url)}
-                    className="w-[74px] items-center gap-stack rounded-control py-inline active:opacity-60"
-                  >
-                    <SiteIcon url={item.url} size={52} />
-                    <Text className="px-inline text-[13px] text-muted-foreground" numberOfLines={1}>
-                      {item.title}
-                    </Text>
-                  </Pressable>
-                )}
-              />
+          {shortcuts.length ? (
+            <View className="mt-group flex-row flex-wrap">
+              {shortcuts.map((item) => (
+                <Pressable
+                  key={item.url}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${item.title}`}
+                  onPress={() => onOpen(item.url)}
+                  className="items-center gap-stack py-stack active:opacity-60"
+                  style={{ width: "25%" }}
+                >
+                  <SiteIcon url={item.url} size={52} />
+                  <Text className="px-inline text-[13px]" numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
           ) : null}
 
-          <View className="mt-item rounded-hero bg-card p-margin">
-            <Text className="text-[15px] font-semibold text-muted-foreground">Shield</Text>
-            <View className="mt-item flex-row items-center gap-inset">
-              <View className="h-[60px] w-[60px] items-center justify-center rounded-[18px] bg-secondary">
-                <SymbolView
-                  {...symbolProps(shieldOn ? "shield.fill" : "shield")}
-                  size={30}
-                  tintColor={shieldOn ? c.primary : c.mutedForeground}
-                />
-              </View>
-              <Text className="flex-1 text-[22px]" style={{ lineHeight: 28, fontVariant: ["tabular-nums"] }}>
-                {!shieldOn
-                  ? "Ads and trackers are allowed"
-                  : total > 0
-                    ? `Nova blocked ${total.toLocaleString("en-IN")} ${total === 1 ? "ad or tracker" : "ads and trackers"}`
-                    : "Nova is blocking ads and trackers"}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push("/shield")}
-              className="mt-item min-h-[44px] items-center justify-center self-end rounded-[22px] bg-primary px-margin active:opacity-80"
-            >
-              <Text className="text-[15px] font-semibold text-primary-foreground">{shieldOn ? "Review" : "Turn on"}</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/shield")}
+            className="mt-group min-h-[64px] flex-row items-center gap-item rounded-card bg-card px-inset py-item active:opacity-70"
+          >
+            <SymbolView
+              {...symbolProps(shieldOn ? "shield.fill" : "shield")}
+              size={24}
+              tintColor={shieldOn ? c.primary : c.mutedForeground}
+            />
+            <Text className="flex-1 text-[15px]" style={{ lineHeight: 20, fontVariant: ["tabular-nums"] }}>
+              {!shieldOn
+                ? "Ads and trackers are allowed"
+                : total > 0
+                  ? `${total.toLocaleString("en-IN")} ${total === 1 ? "ad or tracker" : "ads and trackers"} blocked`
+                  : "Ad and tracker blocking is on"}
+            </Text>
+            {shieldOn ? (
+              <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
+            ) : (
+              <Text className="text-[15px] font-semibold text-primary">Turn on</Text>
+            )}
+          </Pressable>
 
           {recent.length ? (
-            <View className="mt-item overflow-hidden rounded-hero bg-card pb-stack pt-margin">
-              <Text className="mb-inline px-margin text-[15px] font-semibold text-muted-foreground">Recently visited</Text>
+            <View className="mt-item overflow-hidden rounded-card bg-card pb-inline pt-inset">
+              <Text className="mb-inline px-margin text-[13px] font-semibold text-muted-foreground">Recently visited</Text>
               {recent.map((v, i) => (
                 <Row
                   key={v.id}
-                  leading={<SiteMark url={v.url} size={36} />}
+                  leading={<SiteMark url={v.url} size={32} />}
                   title={v.title || hostOf(v.url)}
                   detail={hostOf(v.url)}
                   trailing={<Text className="text-[13px] text-muted-foreground">{ago(v.at)}</Text>}
@@ -401,18 +395,12 @@ function NewTab({
             </View>
           ) : null}
 
-          <View className="mt-item rounded-t-hero bg-card pt-margin">
-            <View className="flex-row items-baseline gap-item px-margin">
-              <Text className="flex-1 text-[15px] font-semibold text-muted-foreground">News</Text>
-              <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>
-                {source}
-              </Text>
-            </View>
+          <View className="mt-item rounded-t-card bg-card pt-inline">
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}
+              contentContainerStyle={{ paddingHorizontal: 8 }}
             >
               {topics.map((t) => {
                 const picked = t.id === news.topic;
@@ -425,13 +413,18 @@ function NewTab({
                       tick();
                       news.setTopic(t.id);
                     }}
-                    className={`min-h-[44px] items-center justify-center rounded-[22px] px-inset active:opacity-70 ${picked ? "bg-foreground" : "bg-secondary"}`}
+                    className="min-h-[44px] justify-center px-stack active:opacity-60"
                   >
-                    <Text className={`text-[15px] font-semibold ${picked ? "text-background" : ""}`}>{t.name}</Text>
+                    <Text className={`text-[15px] ${picked ? "font-bold" : "font-medium text-muted-foreground"}`}>{t.name}</Text>
+                    <View className={`absolute bottom-0 left-[8px] right-[8px] h-[3px] rounded-t-[3px] ${picked ? "bg-primary" : ""}`} />
                   </Pressable>
                 );
               })}
             </ScrollView>
+            <View className="h-hairline bg-border" />
+            <Text className="px-inset pb-stack pt-item text-[13px] text-muted-foreground" numberOfLines={1}>
+              {source}
+            </Text>
           </View>
         </>
       )}
@@ -439,7 +432,7 @@ function NewTab({
   );
 
   const empty = isPrivate ? undefined : news.status === "failed" ? (
-    <View className="items-start gap-item rounded-b-hero bg-card px-margin pb-margin pt-stack">
+    <View className="items-start gap-item rounded-b-card bg-card px-margin pb-margin pt-stack">
       <Text className="text-[17px]" style={{ lineHeight: 22 }}>
         Couldn’t load the news. Check your connection and try again.
       </Text>
@@ -448,8 +441,8 @@ function NewTab({
       </Button>
     </View>
   ) : (
-    <View className="gap-inset rounded-b-hero bg-card px-inset pb-margin" accessibilityLabel="Loading news">
-      <View className="rounded-[18px] bg-muted" style={{ aspectRatio: 16 / 9 }} />
+    <View className="gap-inset rounded-b-card bg-card px-inset pb-margin" accessibilityLabel="Loading news">
+      <View className="rounded-control bg-muted" style={{ aspectRatio: 16 / 9 }} />
       <View className="h-[20px] w-[85%] rounded-[6px] bg-muted" />
       {[0, 1].map((i) => (
         <View key={i} className="flex-row items-center gap-item">
@@ -468,7 +461,7 @@ function NewTab({
       data={isPrivate ? [] : news.stories}
       keyExtractor={(story) => story.id}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[readable, { paddingTop: 16, paddingBottom: bottomInset + 32, paddingHorizontal: 16 }]}
+      contentContainerStyle={[readable, { paddingTop: 8, paddingBottom: bottomInset + 32, paddingHorizontal: 16 }]}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
       refreshing={isPrivate ? undefined : news.refreshing}
@@ -482,20 +475,20 @@ function NewTab({
             accessibilityRole="button"
             accessibilityLabel={item.title}
             onPress={() => onOpen(item.url)}
-            className={`bg-card px-inset active:opacity-60 ${last ? "rounded-b-hero pb-stack" : ""}`}
+            className={`bg-card px-inset active:opacity-60 ${last ? "rounded-b-card pb-stack" : ""}`}
           >
             {index === 0 ? (
               <View className="gap-stack pb-inset">
                 {item.image ? (
                   <Image
                     source={{ uri: sized(item.image, 800) }}
-                    style={[{ width: "100%", aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: c.muted }, edge]}
+                    style={[{ width: "100%", aspectRatio: 16 / 9, borderRadius: 12, backgroundColor: c.muted }, edge]}
                     contentFit="cover"
                     transition={150}
                     accessibilityLabel=""
                   />
                 ) : null}
-                <Text className="text-[22px] font-bold" style={{ lineHeight: 28 }} numberOfLines={4}>
+                <Text className="text-[22px] font-semibold" style={{ lineHeight: 28 }} numberOfLines={4}>
                   {item.title}
                 </Text>
                 {when ? <Text className="text-[13px] text-muted-foreground">{when}</Text> : null}

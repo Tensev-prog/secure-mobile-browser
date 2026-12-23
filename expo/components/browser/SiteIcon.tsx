@@ -13,7 +13,7 @@ export function SiteIcon({ url, size = 52 }: { url: string; size?: number }) {
   const inner = Math.round(size * 0.54);
   return (
     <View
-      className="items-center justify-center bg-secondary"
+      className="items-center justify-center border-hairline border-border bg-card"
       style={{ width: size, height: size, borderRadius: size / 2 }}
     >
       {state !== "ok" ? <SiteMark url={url} size={inner} /> : null}
