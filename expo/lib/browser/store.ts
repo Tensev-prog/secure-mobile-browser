@@ -2,6 +2,14 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
 import type { AddonId } from "./addons";
+import {
+  type ClosedTab,
+  closeAllKeepingPrivate,
+  liveGroups,
+  rememberClosed,
+  type TabGroup,
+  type TranslateTo,
+} from "./tabs";
 import { resolveInput, type SearchEngine } from "./url";
 
 export type Tab = {
@@ -13,10 +21,18 @@ export type Tab = {
   loadSeq: number;
   /** Ads and trackers stopped on the page now showing. */
   blocked: number;
+  /** The tab group this tab sits in, if any. */
+  groupId?: string;
 };
 export type Bookmark = { url: string; title: string };
 export type Visit = { id: string; url: string; title: string; at: number };
-export type Settings = { searchEngine: SearchEngine; blockAds: boolean; blockTrackers: boolean; desktopSite: boolean };
+export type Settings = {
+  searchEngine: SearchEngine;
+  blockAds: boolean;
+  blockTrackers: boolean;
+  desktopSite: boolean;
+  translateTo: TranslateTo;
+};
 
 export type BrowserState = {
   tabs: Tab[];
@@ -26,6 +42,9 @@ export type BrowserState = {
   settings: Settings;
   addons: Partial<Record<AddonId, boolean>>;
   blocked: { ads: number; trackers: number };
+  groups: TabGroup[];
+  /** Tabs closed lately, newest first, so they can be opened again. Private tabs never appear. */
+  closed: ClosedTab[];
 };
 
 const KEY = "nova.browser.v1";
@@ -46,9 +65,11 @@ let state: BrowserState = {
     { url: "https://www.ndtv.com", title: "NDTV" },
   ],
   history: [],
-  settings: { searchEngine: "google", blockAds: true, blockTrackers: true, desktopSite: false },
+  settings: { searchEngine: "google", blockAds: true, blockTrackers: true, desktopSite: false, translateTo: "hi" },
   addons: { cookies: true },
   blocked: { ads: 0, trackers: 0 },
+  groups: [],
+  closed: [],
 };
 
 const listeners = new Set<() => void>();
@@ -62,7 +83,8 @@ function set(next: Partial<BrowserState>) {
     // Private tabs are never written to the phone.
     const tabs = state.tabs.filter((t) => !t.private).map((t) => ({ ...t, blocked: 0 }));
     const activeId = tabs.some((t) => t.id === state.activeId) ? state.activeId : tabs[0]?.id;
-    AsyncStorage.setItem(KEY, JSON.stringify({ ...state, tabs, activeId })).catch(() => {});
+    const groups = liveGroups(state.groups, tabs);
+    AsyncStorage.setItem(KEY, JSON.stringify({ ...state, tabs, activeId, groups })).catch(() => {});
   }, 300);
 }
 
@@ -77,6 +99,8 @@ AsyncStorage.getItem(KEY)
       tabs,
       activeId: tabs.some((t) => t.id === saved.activeId) ? (saved.activeId as string) : tabs[0].id,
       settings: { ...state.settings, ...saved.settings },
+      groups: saved.groups ?? [],
+      closed: saved.closed ?? [],
     };
     for (const l of listeners) l();
   })
@@ -120,13 +144,55 @@ export const browser = {
     set({ activeId: id });
   },
   closeTab(id: string) {
-    let tabs = state.tabs.filter((t) => t.id !== id);
+    browser.closeTabs([id]);
+  },
+  closeTabs(ids: string[]) {
+    const gone = state.tabs.filter((t) => ids.includes(t.id));
+    if (!gone.length) return;
+    let tabs = state.tabs.filter((t) => !ids.includes(t.id));
     if (!tabs.length) tabs = [blankTab()];
     const activeId = tabs.some((t) => t.id === state.activeId) ? state.activeId : tabs[tabs.length - 1].id;
-    set({ tabs, activeId });
+    set({ tabs, activeId, groups: liveGroups(state.groups, tabs), closed: rememberClosed(state.closed, gone) });
   },
-  restoreTabs(tabs: Tab[], activeId: string) {
-    set({ tabs, activeId });
+  /** Closes every tab except private ones. */
+  closeAll() {
+    browser.closeTabs(state.tabs.filter((t) => !closeAllKeepingPrivate(state.tabs).includes(t)).map((t) => t.id));
+  },
+  /** Puts tabs back as they were before a close, for Undo. */
+  restoreTabs(tabs: Tab[], activeId: string, groups: TabGroup[] = state.groups, closed: ClosedTab[] = state.closed) {
+    set({ tabs, activeId, groups, closed });
+  },
+  /** Opens a lately closed tab again in a new tab. */
+  reopen(closedId: string) {
+    const c = state.closed.find((x) => x.id === closedId);
+    if (!c) return;
+    const tab = { ...blankTab(), url: c.url, title: c.title, loadSeq: 1 };
+    set({ tabs: [...state.tabs, tab], activeId: tab.id, closed: state.closed.filter((x) => x.id !== closedId) });
+  },
+  /** Makes a group and puts the tab in it. */
+  addGroup(name: string, color: string, tabId: string) {
+    const group: TabGroup = { id: newId(), name: name.trim() || "Group", color };
+    const tabs = state.tabs.map((t) => (t.id === tabId ? { ...t, groupId: group.id } : t));
+    set({ tabs, groups: [...liveGroups(state.groups, tabs), group] });
+  },
+  /** Moves a tab into a group, or out of every group. */
+  setGroup(tabId: string, groupId: string | undefined) {
+    const tabs = state.tabs.map((t) => (t.id === tabId ? { ...t, groupId } : t));
+    set({ tabs, groups: liveGroups(state.groups, tabs) });
+  },
+  /** Keeps the tabs open and drops the group around them. */
+  ungroup(groupId: string) {
+    set({
+      tabs: state.tabs.map((t) => (t.groupId === groupId ? { ...t, groupId: undefined } : t)),
+      groups: state.groups.filter((g) => g.id !== groupId),
+    });
+  },
+  /** History and the list of lately closed tabs. */
+  clearData() {
+    set({ history: [], closed: [] });
+  },
+  restoreData(history: Visit[], closed: ClosedTab[]) {
+    set({ history, closed });
   },
   /** The page in a tab moved to another address or got its title. */
   pageChanged(id: string, url: string, title: string) {

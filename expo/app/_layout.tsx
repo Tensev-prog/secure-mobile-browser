@@ -101,7 +101,8 @@ export default function RootLayout() {
                   >
                     <Stack.Screen name="index" />
                     <Stack.Screen name="menu" options={{ headerShown: true, title: "Menu" }} />
-                    <Stack.Screen name="tabs" options={{ headerShown: true, title: "Tabs" }} />
+                    <Stack.Screen name="tabs" />
+                    <Stack.Screen name="group" options={{ headerShown: true, title: "Add tab to group" }} />
                     <Stack.Screen name="library" options={{ headerShown: true, title: "Bookmarks and history" }} />
                     <Stack.Screen name="addons" options={{ headerShown: true, title: "Add-ons" }} />
                     <Stack.Screen name="shield" options={{ headerShown: true, title: "Shield" }} />

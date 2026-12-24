@@ -29,6 +29,8 @@ export function PageView({ ref, ...p }: PageViewProps & { ref?: Ref<PageHandle> 
     goForward: () => {},
     reload: () => setNonce((n) => n + 1),
     stop: () => report(false),
+    // A framed page from another site cannot be searched or scripted.
+    run: () => latest.current.onFind?.(0, 0),
   }));
 
   return (

@@ -9,7 +9,7 @@ import type { PageHandle, PageViewProps } from "./PageView.shared";
 
 // The page view is a native part: an app installed before it was added does not have it yet.
 const available = TurboModuleRegistry.get("RNCWebViewModule") != null;
-type WebHandle = { goBack(): void; goForward(): void; reload(): void; stopLoading(): void };
+type WebHandle = { goBack(): void; goForward(): void; reload(): void; stopLoading(): void; injectJavaScript(js: string): void };
 type WebProps = import("react-native-webview").WebViewProps & { ref?: Ref<WebHandle> };
 const WebView: ComponentType<WebProps> | null = available
   ? ((require("react-native-webview") as { WebView: unknown }).WebView as ComponentType<WebProps>)
@@ -46,6 +46,7 @@ export function PageView({ ref, ...p }: PageViewProps & { ref?: Ref<PageHandle> 
     goForward: () => web.current?.goForward(),
     reload: () => web.current?.reload(),
     stop: () => web.current?.stopLoading(),
+    run: (js) => web.current?.injectJavaScript(js),
   }));
 
   if (!WebView) {
@@ -76,8 +77,9 @@ export function PageView({ ref, ...p }: PageViewProps & { ref?: Ref<PageHandle> 
       onLoadProgress={(e) => p.onProgress(e.nativeEvent.progress)}
       onMessage={(e) => {
         try {
-          const m = JSON.parse(e.nativeEvent.data) as { nova?: string; ads?: number; trackers?: number };
+          const m = JSON.parse(e.nativeEvent.data) as { nova?: string; ads?: number; trackers?: number; index?: number; count?: number };
           if (m.nova === "blocked") p.onBlocked(Number(m.ads) || 0, Number(m.trackers) || 0);
+          if (m.nova === "find") p.onFind?.(Number(m.index) || 0, Number(m.count) || 0);
         } catch {
           // A page's own message, not ours.
         }
