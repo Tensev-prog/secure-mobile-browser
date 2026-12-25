@@ -175,6 +175,8 @@ export default function TabsScreen() {
             />
           </View>
           <View
+            // In Quick view a picture under the finger would start a browser drag and cancel the slide.
+            style={{ pointerEvents: "none" }}
             className={`mx-[4px] mb-[4px] min-h-[150px] items-center justify-center gap-stack rounded-[14px] px-stack ${item.private ? "bg-[#2d2e32] dark:bg-[#1f2023]" : "bg-card"}`}
           >
             {item.url ? (
@@ -271,7 +273,7 @@ export default function TabsScreen() {
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center gap-stack px-margin">
               <Text className="text-center text-[17px] font-semibold">No tabs match “{query.trim()}”</Text>
-              <Button variant="secondary" onPress={() => setQuery("")}>
+              <Button variant="tinted" onPress={() => setQuery("")}>
                 Clear search
               </Button>
             </View>

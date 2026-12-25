@@ -7,6 +7,7 @@ import { Toggle } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { browser, useBrowser } from "@/lib/browser/store";
+import { translateLanguages } from "@/lib/browser/tabs";
 import { searchEngines } from "@/lib/browser/url";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -34,6 +35,22 @@ export default function SettingsScreen() {
           last={i === searchEngines.length - 1}
           trailing={
             s.settings.searchEngine === e.id ? (
+              <SymbolView {...symbolProps("checkmark")} size={20} tintColor={c.primary} />
+            ) : undefined
+          }
+        />
+      ))}
+
+      <Text className="px-margin pb-inline pt-group text-[13px] font-semibold text-muted-foreground">Translate pages to</Text>
+      {translateLanguages.map((l, i) => (
+        <Row
+          key={l.id}
+          title={l.name}
+          leading={<View />}
+          onPress={() => { tick(); browser.setSetting("translateTo", l.id); }}
+          last={i === translateLanguages.length - 1}
+          trailing={
+            s.settings.translateTo === l.id ? (
               <SymbolView {...symbolProps("checkmark")} size={20} tintColor={c.primary} />
             ) : undefined
           }

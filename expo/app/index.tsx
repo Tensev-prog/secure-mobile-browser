@@ -23,6 +23,7 @@ import { SiteIcon } from "@/components/browser/SiteIcon";
 import { SiteMark } from "@/components/browser/SiteMark";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { findScript, findStepScript } from "@/lib/browser/find";
 import { buildPageScript } from "@/lib/browser/inject";
 import { sized, topics } from "@/lib/browser/news";
 import { activeTab, browser, useBrowser } from "@/lib/browser/store";
@@ -50,12 +51,24 @@ export default function BrowserScreen() {
     loading: false,
   });
   const [progress, setProgress] = useState(0);
+  const [finding, setFinding] = useState(false);
+  const [findText, setFindText] = useState("");
+  const [found, setFound] = useState({ index: 0, count: 0 });
+  const stopFinding = useCallback(() => {
+    page.current?.run(findScript(""));
+    setFinding(false);
+    setFindText("");
+    setFound({ index: 0, count: 0 });
+  }, []);
 
   // A different tab starts with its own page state.
   useEffect(() => {
     setNav({ canGoBack: false, canGoForward: false, loading: false });
     setProgress(0);
     setEditing(false);
+    setFinding(false);
+    setFindText("");
+    setFound({ index: 0, count: 0 });
   }, [tab.id]);
 
   const script = useMemo(
@@ -81,6 +94,7 @@ export default function BrowserScreen() {
     pageNav.handle = tab.url ? page.current : null;
     pageNav.canGoBack = nav.canGoBack;
     pageNav.canGoForward = nav.canGoForward;
+    pageNav.startFind = tab.url ? () => setFinding(true) : null;
   });
 
   // The phone's back button: leave the field, then go back a page, then to the home screen, then out of the app.
@@ -88,6 +102,10 @@ export default function BrowserScreen() {
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (finding) {
+          stopFinding();
+          return true;
+        }
         if (editing) {
           input.current?.blur();
           Keyboard.dismiss();
@@ -100,7 +118,7 @@ export default function BrowserScreen() {
         return true;
       });
       return () => sub.remove();
-    }, [editing, hasPage, nav.canGoBack]),
+    }, [editing, finding, stopFinding, hasPage, nav.canGoBack]),
   );
 
   const tabsButton = (
@@ -121,6 +139,49 @@ export default function BrowserScreen() {
     <IconButton icon="plus" label="New tab" size={24} onPress={() => { tick(); browser.newTab(tab.private); }} />
   );
   const menuButton = <IconButton icon="ellipsis" android="more_vert" label="Menu" onPress={() => router.push("/menu")} />;
+  const homeButton = (
+    <IconButton
+      icon="house"
+      label="Home"
+      size={24}
+      onPress={() => {
+        tick();
+        browser.home();
+      }}
+    />
+  );
+  const findBar = (
+    <View className="flex-row items-center px-stack py-inline">
+      <View className="min-h-[48px] flex-1 flex-row items-center rounded-[24px] bg-secondary pl-inset pr-item">
+        <TextInput
+          accessibilityLabel="Find in page"
+          value={findText}
+          onChangeText={(t) => {
+            setFindText(t);
+            if (!t.trim()) setFound({ index: 0, count: 0 });
+            page.current?.run(findScript(t));
+          }}
+          onSubmitEditing={() => page.current?.run(findStepScript(1))}
+          placeholder="Find in page"
+          placeholderTextColor={c.mutedForeground}
+          autoFocus
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          submitBehavior="submit"
+          style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 17, color: c.foreground, paddingVertical: 0 }}
+        />
+        {findText.trim() ? (
+          <Text className="text-[15px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+            {found.index}/{found.count}
+          </Text>
+        ) : null}
+      </View>
+      <IconButton icon="chevron.up" label="Previous match" disabled={found.count < 2} onPress={() => page.current?.run(findStepScript(-1))} />
+      <IconButton icon="chevron.down" label="Next match" disabled={found.count < 2} onPress={() => page.current?.run(findStepScript(1))} />
+      <IconButton icon="xmark" label="Close find in page" onPress={stopFinding} />
+    </View>
+  );
 
   return (
     <KeyboardAvoidingView
@@ -128,57 +189,60 @@ export default function BrowserScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <View className="bg-background" style={{ paddingTop: insets.top }}>
-        {showField ? (
-          <View className="flex-row items-center px-stack py-inline">
-            <View className="min-h-[48px] flex-1 flex-row items-center rounded-[24px] bg-secondary pl-inline pr-inline">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={tab.blocked ? `Shield, ${tab.blocked} blocked on this page` : "Shield"}
-                onPress={() => router.push("/shield")}
-                className="min-h-[44px] min-w-[44px] flex-row items-center justify-center gap-inline rounded-control px-stack active:bg-muted"
-              >
-                <SymbolView
-                  {...symbolProps(tab.private ? "eye.slash.fill" : shieldOn ? "shield.fill" : "shield")}
-                  size={20}
-                  tintColor={shieldOn && !tab.private ? c.primary : c.mutedForeground}
+        {finding && tab.url ? (
+          findBar
+        ) : (
+          <View className={`flex-row items-center py-inline ${editing ? "pl-stack" : "px-inline"}`}>
+            {editing ? null : homeButton}
+            {showField ? (
+              <View className="min-h-[48px] flex-1 flex-row items-center rounded-[24px] bg-secondary pl-inline pr-inset">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={tab.blocked ? `Shield, ${tab.blocked} blocked on this page` : "Shield"}
+                  onPress={() => router.push("/shield")}
+                  className="min-h-[44px] min-w-[44px] flex-row items-center justify-center gap-inline rounded-control px-stack active:bg-muted"
+                >
+                  <SymbolView
+                    {...symbolProps(tab.private ? "eye.slash.fill" : shieldOn ? "shield.fill" : "shield")}
+                    size={20}
+                    tintColor={shieldOn && !tab.private ? c.primary : c.mutedForeground}
+                  />
+                  {tab.blocked > 0 && !editing ? (
+                    <Text className="text-[13px] font-bold text-primary" style={{ fontVariant: ["tabular-nums"] }}>
+                      {tab.blocked}
+                    </Text>
+                  ) : null}
+                </Pressable>
+                <TextInput
+                  ref={input}
+                  accessibilityLabel="Search or type a web address"
+                  value={showing}
+                  onChangeText={setText}
+                  onFocus={() => {
+                    setText(tab.url ?? "");
+                    setEditing(true);
+                  }}
+                  onBlur={() => setEditing(false)}
+                  onSubmitEditing={submit}
+                  placeholder={tab.private ? "Search privately" : "Search or type a web address"}
+                  placeholderTextColor={c.mutedForeground}
+                  autoFocus={!tab.url}
+                  selectTextOnFocus
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="web-search"
+                  returnKeyType="go"
+                  inputMode="url"
+                  textContentType="URL"
+                  style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 17, color: c.foreground, paddingVertical: 0 }}
                 />
-                {tab.blocked > 0 && !editing ? (
-                  <Text className="text-[13px] font-bold text-primary" style={{ fontVariant: ["tabular-nums"] }}>
-                    {tab.blocked}
-                  </Text>
+                {editing && text ? (
+                  <IconButton icon="xmark.circle.fill" label="Clear" size={18} tint={c.mutedForeground} onPress={() => setText("")} />
                 ) : null}
-              </Pressable>
-              <TextInput
-                ref={input}
-                accessibilityLabel="Search or type a web address"
-                value={showing}
-                onChangeText={setText}
-                onFocus={() => {
-                  setText(tab.url ?? "");
-                  setEditing(true);
-                }}
-                onBlur={() => setEditing(false)}
-                onSubmitEditing={submit}
-                placeholder={tab.private ? "Search privately" : "Search or type a web address"}
-                placeholderTextColor={c.mutedForeground}
-                autoFocus={!tab.url}
-                selectTextOnFocus
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="web-search"
-                returnKeyType="go"
-                inputMode="url"
-                textContentType="URL"
-                style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 17, color: c.foreground, paddingVertical: 0 }}
-              />
-              {editing ? (
-                text ? <IconButton icon="xmark.circle.fill" label="Clear" size={18} tint={c.mutedForeground} onPress={() => setText("")} /> : null
-              ) : nav.loading ? (
-                <IconButton icon="xmark" label="Stop loading" size={18} onPress={() => page.current?.stop()} />
-              ) : (
-                <IconButton icon="arrow.clockwise" label="Reload" size={18} onPress={() => page.current?.reload()} />
-              )}
-            </View>
+              </View>
+            ) : (
+              <View className="flex-1" />
+            )}
             {editing ? (
               <Pressable
                 accessibilityRole="button"
@@ -197,13 +261,6 @@ export default function BrowserScreen() {
                 {menuButton}
               </>
             )}
-          </View>
-        ) : (
-          <View className="flex-row items-center px-stack py-inline">
-            {newTabButton}
-            <View className="flex-1" />
-            {tabsButton}
-            {menuButton}
           </View>
         )}
         <View className="h-[2px]">
@@ -231,6 +288,7 @@ export default function BrowserScreen() {
             }}
             onProgress={setProgress}
             onBlocked={(ads, trackers) => browser.addBlocked(tab.id, ads, trackers)}
+            onFind={(index, count) => setFound({ index, count })}
           />
         ) : (
           <NewTab

@@ -9,7 +9,11 @@ export function SwipeAway({ width, onDismiss, children }: { width: number; onDis
   const pan = usePanGesture({
     activeOffsetX: [-14, 14],
     failOffsetY: [-12, 12],
+    onBegin: () => { console.warn('PAN begin'); },
+    onActivate: () => { console.warn('PAN activate'); },
+    onFinalize: (e) => { console.warn('PAN finalize ' + e.canceled); },
     onUpdate: (e) => {
+      console.warn('PAN update ' + e.translationX);
       x.value = e.translationX;
     },
     onDeactivate: (e) => {
@@ -29,7 +33,7 @@ export function SwipeAway({ width, onDismiss, children }: { width: number; onDis
   }));
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View style={[{ width }, style]}>{children}</Animated.View>
+      <Animated.View style={[{ width, userSelect: "none" }, style]}>{children}</Animated.View>
     </GestureDetector>
   );
 }
