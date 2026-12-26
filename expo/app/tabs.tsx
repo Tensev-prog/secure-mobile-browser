@@ -142,16 +142,17 @@ export default function TabsScreen() {
     const name = nameOf(item);
     return (
       <SwipeAway width={cardWidth} onDismiss={() => close([item], `Closed ${name}`)}>
+        {(tap) => (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${item.private ? "Private tab, " : ""}${name}`}
           accessibilityHint="Slide left or right to close"
           accessibilityState={{ selected: active }}
-          onPress={() => {
+          onPress={tap(() => {
             browser.select(item.id);
             router.back();
-          }}
-          onLongPress={item.private ? undefined : () => router.push({ pathname: "/group", params: { tab: item.id } })}
+          })}
+          onLongPress={item.private ? undefined : tap(() => router.push({ pathname: "/group", params: { tab: item.id } }))}
           className={`overflow-hidden rounded-[18px] active:opacity-80 ${item.private ? "bg-[#202124] dark:bg-[#2a2b2f]" : "bg-secondary"}`}
           style={{ borderWidth: 2, borderColor: active ? c.primary : "transparent" }}
         >
@@ -193,6 +194,7 @@ export default function TabsScreen() {
             )}
           </View>
         </Pressable>
+        )}
       </SwipeAway>
     );
   };
